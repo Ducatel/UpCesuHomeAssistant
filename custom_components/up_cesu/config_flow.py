@@ -15,7 +15,7 @@ from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import UpCesuApiError, UpCesuAuthenticationError, UpCesuClient
-from .const import CONF_CODE_CESU, CONF_PASSWORD, DOMAIN
+from .const import CONF_CODE_CESU, CONF_PASSWORD, CONF_BROWSERLESS_URL, BROWSERLESS_URL, DOMAIN
 
 # Logger for configuration flow operations
 _LOGGER = logging.getLogger(__name__)
@@ -47,6 +47,10 @@ class ConfigFlow(config_entries.ConfigFlow):
             {
                 vol.Required(CONF_CODE_CESU, default=defaults.get(CONF_CODE_CESU, "")): str,
                 vol.Required(CONF_PASSWORD, default=defaults.get(CONF_PASSWORD, "")): str,
+                vol.Optional(
+                    CONF_BROWSERLESS_URL,
+                    default=defaults.get(CONF_BROWSERLESS_URL, BROWSERLESS_URL)
+                ): str,
             }
         )
 
@@ -104,7 +108,7 @@ class ConfigFlow(config_entries.ConfigFlow):
         """Validate user input by testing the connection.
 
         Args:
-            data: Dictionary containing user input (code CESU, password).
+            data: Dictionary containing user input (code CESU, password, browserless_url).
 
         Raises:
             UpCesuAuthenticationError: If credentials are invalid.
@@ -113,5 +117,6 @@ class ConfigFlow(config_entries.ConfigFlow):
         client = UpCesuClient(
             data[CONF_CODE_CESU],
             data[CONF_PASSWORD],
+            data.get(CONF_BROWSERLESS_URL, BROWSERLESS_URL),
         )
         await client.async_fetch()

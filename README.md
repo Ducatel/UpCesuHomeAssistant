@@ -15,11 +15,12 @@ A **custom Home Assistant integration** for monitoring your **Up CESU** balances
 - **Secure authentication**: Uses your Up CESU code and password
 - **HACS compatible**: Easy installation via HACS
 - **Docker support**: Works with official Home Assistant Docker image
+- **Browserless architecture**: Uses remote Browserless container for improved reliability in Docker environments
 
 ## Requirements
 
 - Home Assistant 2024.10.0 or later
-- Playwright 1.40.0 or later (for browser automation)
+- httpx 0.25.0 or later (for Browserless communication)
 
 ## Installation
 
@@ -40,10 +41,64 @@ A **custom Home Assistant integration** for monitoring your **Up CESU** balances
 
 ## Configuration
 
+### Browserless Setup (Required)
+
+This integration requires a **Browserless container** to function. You have two options:
+
+#### Option A: Using Docker Compose (Recommended)
+Create a `docker-compose.yml` file:
+
+```yaml
+version: '3.8'
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    volumes:
+      - ./config:/config
+      - ./custom_components:/config/custom_components
+    depends_on:
+      - browserless
+    environment:
+      - UP_CESU_BROWSERLESS_URL=http://browserless:3000
+      # Optional: Enable debug logging
+      # - UP_CESU_DEBUG=true
+
+  browserless:
+    image: ghcr.io/browserless/chromium:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - MAX_CONCURRENT_SESSIONS=5
+      # Optional: Add token for security
+      # - TOKEN=your_secret_token
+```
+
+Then start both containers:
+```bash
+docker-compose up -d
+```
+
+#### Option B: Manual Browserless Container
+If you're not using Docker Compose, start Browserless separately:
+```bash
+docker run -d \
+  --name browserless \
+  -p 3000:3000 \
+  -e MAX_CONCURRENT_SESSIONS=5 \
+  ghcr.io/browserless/chromium:latest
+```
+
+Then configure the integration to point to your Browserless instance (see below).
+
+### Integration Configuration
+
 1. After installation, go to **Settings > Devices & Services**
 2. Click **Add Integration**
 3. Search for and select **Up CESU**
-4. Enter your **Code CESU** and **Password**
+4. Enter your:
+   - **Code CESU** (required)
+   - **Password** (required)
+   - **Browserless URL** (optional, defaults to `http://browserless:3000`)
 5. Click **Submit**
 
 The integration will validate your credentials and create two sensors:
@@ -56,6 +111,7 @@ The integration will validate your credentials and create two sensors:
 |--------|------|---------|-------------|
 | Code CESU | string | required | Your Up CESU code |
 | Password | string | required | Your Up CESU password |
+| Browserless URL | string | `http://browserless:3000` | URL of your Browserless container |
 
 ## Usage
 
@@ -107,16 +163,32 @@ automation:
   ```
 - Verify your internet connection
 - Check if the Up CESU website has changed its structure
+- Ensure your Browserless container is running and accessible
 
-### Playwright Issues
+### Browserless Connection Issues
 
-**Error**: "Playwright browsers not installed"
+**Error**: "Cannot connect to Browserless" or "Browserless HTTP error"
 
 **Solution**:
-```bash
-# Install Playwright browsers
-playwright install
-```
+- Verify your Browserless container is running: `docker ps` (if using Docker)
+- Check the Browserless URL in your configuration
+- Ensure network connectivity between Home Assistant and Browserless containers
+- Check Browserless container logs: `docker logs browserless`
+- If using a custom port or host, update the Browserless URL accordingly
+- For Docker Compose setups, ensure both services are on the same network
+
+### Debug Logging
+
+To enable detailed debug logging:
+1. Add to your `configuration.yaml`:
+   ```yaml
+   logger:
+     default: info
+     logs:
+       custom_components.up_cesu: debug
+   ```
+2. Or set the environment variable: `UP_CESU_DEBUG=true`
+3. Check logs in Home Assistant under **Settings > System > Logs**
 
 ## Development
 
@@ -133,9 +205,6 @@ uv venv .venv
 # Install dependencies
 uv pip install -r requirements.txt
 uv pip install homeassistant
-
-# Install Playwright browsers
-playwright install
 ```
 
 ### Running Tests
@@ -158,7 +227,7 @@ UpCesuHomeAssistant/
 ├── custom_components/
 │   └── up_cesu/
 │       ├── __init__.py          # Integration setup/teardown
-│       ├── api.py               # API client (Playwright-based)
+│       ├── api.py               # API client (Browserless-based)
 │       ├── config_flow.py       # Configuration UI flow
 │       ├── const.py             # Constants
 │       ├── coordinator.py       # Data update coordinator
@@ -206,7 +275,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 - **Author**: Ducatel
 - **Inspiration**: Shiva Home Assistant integration
-- **Dependencies**: Playwright, Home Assistant
+- **Dependencies**: httpx, Home Assistant, Browserless
 
 ---
 

@@ -16,13 +16,13 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import UpCesuApiError, UpCesuAuthenticationError, UpCesuClient
-from .const import CONF_CODE_CESU, CONF_PASSWORD, DOMAIN, UPDATE_INTERVAL
+from .const import CONF_CODE_CESU, CONF_PASSWORD, CONF_BROWSERLESS_URL, DOMAIN, UPDATE_INTERVAL, BROWSERLESS_URL
 
 # Logger for coordinator operations
 _LOGGER = logging.getLogger(__name__)
 
 
-class UpCesuDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+class UpCesuDataUpdateCoordinator(DataUpdateCoordinator):
     """Coordinator for fetching and caching Up CESU data.
 
     This class extends Home Assistant's DataUpdateCoordinator to:
@@ -35,13 +35,14 @@ class UpCesuDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """
 
     def __init__(
-        self, hass: HomeAssistant, entry: ConfigEntry
+        self, hass: HomeAssistant, entry: ConfigEntry, browserless_url: str | None = None
     ) -> None:
         """Initialize the coordinator.
 
         Args:
             hass: Home Assistant core instance.
             entry: Configuration entry for this integration.
+            browserless_url: Optional URL for Browserless service.
         """
         super().__init__(
             hass,
@@ -51,10 +52,11 @@ class UpCesuDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=UPDATE_INTERVAL,
             always_update=False,
         )
-        # Initialize the API client with user credentials
+        # Initialize the API client with user credentials and Browserless URL
         self.client = UpCesuClient(
             entry.data[CONF_CODE_CESU],
             entry.data[CONF_PASSWORD],
+            browserless_url or entry.data.get(CONF_BROWSERLESS_URL, BROWSERLESS_URL),
         )
 
     async def _async_update_data(self) -> dict[str, Any]:

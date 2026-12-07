@@ -13,7 +13,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
-from .const import DOMAIN
+from .const import DOMAIN, CONF_BROWSERLESS_URL, BROWSERLESS_URL
 from .coordinator import UpCesuDataUpdateCoordinator
 
 # Logger for this integration
@@ -39,7 +39,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.debug("Starting async_setup_entry for Up CESU (entry_id: %s)", entry.entry_id)
 
     # Create the coordinator to manage data updates
-    coordinator = UpCesuDataUpdateCoordinator(hass, entry)
+    browserless_url = entry.data.get(CONF_BROWSERLESS_URL, BROWSERLESS_URL)
+    coordinator = UpCesuDataUpdateCoordinator(hass, entry, browserless_url)
     _LOGGER.debug("Coordinator created for entry_id: %s", entry.entry_id)
 
     try:

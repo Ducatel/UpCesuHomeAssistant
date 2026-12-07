@@ -101,7 +101,7 @@ async def async_setup_entry(
     _LOGGER.debug("Sensor entities added to Home Assistant")
 
 
-class UpCesuSensor(CoordinatorEntity[UpCesuDataUpdateCoordinator], SensorEntity):
+class UpCesuSensor(CoordinatorEntity, SensorEntity):
     """Sensor entity for Up CESU data.
 
     This class represents a single sensor entity in Home Assistant, backed by
