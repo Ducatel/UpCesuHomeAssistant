@@ -1,0 +1,28 @@
+version: '3.8'
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    volumes:
+      - ./config:/config
+      - ./custom_components:/config/custom_components
+    depends_on:
+      - browserless
+    environment:
+      - UP_CESU_BROWSERLESS_URL=http://browserless:3000
+      # Décommenter la ligne suivante pour activer les logs de debug
+      # - UP_CESU_DEBUG=true
+    ports:
+      - "8123:8123"
+    restart: unless-stopped
+
+  browserless:
+    image: ghcr.io/browserless/chromium:latest
+    container_name: browserless
+    environment:
+      - MAX_CONCURRENT_SESSIONS=5
+      # Décommenter la ligne suivante pour ajouter un token de sécurité (optionnel)
+      # - TOKEN=your_secret_token_here
+    ports:
+      - "3000:3000"
+    restart: unless-stopped

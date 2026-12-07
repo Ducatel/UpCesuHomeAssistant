@@ -205,6 +205,40 @@ uv venv .venv
 # Install dependencies
 uv pip install -r requirements.txt
 uv pip install homeassistant
+
+# Install Playwright browsers (for local development fallback)
+playwright install
+```
+
+### Testing with Docker Compose
+
+We provide a `docker-compose.yml` file and a test script to easily test the integration with Browserless:
+
+```bash
+# Start the test environment (Home Assistant + Browserless)
+.\test-browserless.ps1
+
+# The script will:
+# 1. Start both containers
+# 2. Wait for them to initialize
+# 3. Show their status and logs
+# 4. Keep them running for manual testing
+# 5. Press Ctrl+C to stop and clean up
+
+# Or manually:
+docker-compose up -d
+# Access Home Assistant at http://localhost:8123
+# Access Browserless at http://localhost:3000
+```
+
+The integration will automatically use Browserless at `http://browserless:3000` (the default URL).
+
+To configure custom Browserless URL or enable debug logging, modify the environment variables in the `docker-compose.yml` file:
+
+```yaml
+environment:
+  - UP_CESU_BROWSERLESS_URL=http://browserless:3000
+  - UP_CESU_DEBUG=true  # Enable debug logging
 ```
 
 ### Running Tests
